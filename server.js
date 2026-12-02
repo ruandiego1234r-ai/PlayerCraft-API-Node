@@ -6,7 +6,14 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 import crypto from "node:crypto";
+import { pathToFileURL } from "node:url";
 
+const DATABASE_URL = process.env.DATABASE_URL;
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!DATABASE_URL) throw new Error("Configure DATABASE_URL para iniciar a API.");
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error("Configure JWT_SECRET com pelo menos 32 caracteres para iniciar a API.");
+}
 const { Pool } = pg;
 const app = express();
 app.set("trust proxy", 1);
@@ -14,11 +21,7 @@ app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : true }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15*60*1000, max: 40, standardHeaders: true, legacyHeaders: false }));
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === "false" ? false : { rejectUnauthorized: false } });
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!process.env.DATABASE_URL || !JWT_SECRET || JWT_SECRET.length < 32) {
-  console.error("Configure DATABASE_URL e JWT_SECRET (mínimo 32 caracteres)."); process.exit(1);
-}
+const pool = new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSL === "false" ? false : { rejectUnauthorized: false }, connectionTimeoutMillis: 5000 });
 async function init() {
  await pool.query(`
  CREATE SEQUENCE IF NOT EXISTS playercraft_user_id_seq START 1;
@@ -108,5 +111,11 @@ app.delete("/api/messages/:id",auth,async(req,res)=>{
  if(!r.rowCount)return res.status(404).json({error:"Mensagem não encontrada ou não pertence a você."});
  res.json({ok:true});
 });
-const port=Number(process.env.PORT||8080);
-init().then(()=>app.listen(port,"0.0.0.0",()=>console.log("PlayerCraft API ativa na porta "+port))).catch(e=>{console.error("Erro ao iniciar banco:",e);process.exit(1)});
+
+export { app, init };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await init();
+  const port = Number(process.env.PORT || 8080);
+  app.listen(port, "0.0.0.0", () => console.log("PlayerCraft API ativa na porta " + port));
+}
