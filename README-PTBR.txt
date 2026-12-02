@@ -1,10 +1,10 @@
-PLAYERCRAFT API — NODE.JS PARA RENDER
+PLAYERCRAFT API — NODE.JS
 
 Este pacote contém o servidor de contas PlayerCraft em Node.js/Express.
-Ele é separado do Worker do Cloudflare e pode ser publicado no Render.
+Ele é separado do Worker do Cloudflare e pode ser publicado no Netlify ou no Render.
 
 IMPORTANTE
-- Use uma base PostgreSQL vazia ou uma nova base/branch do Neon para evitar conflito com tabelas antigas.
+- No Render, use uma base PostgreSQL vazia ou uma nova base/branch do Neon para evitar conflito com tabelas antigas.
 - Não coloque a URL do Neon nem segredos no GitHub.
 - O serviço gratuito do Render pode dormir após um período sem uso; a primeira chamada pode demorar.
 - O app Android ainda precisa receber a URL pública do Render em PLAYERCRAFT_API e ser reconstruído para usar este servidor.
@@ -14,6 +14,12 @@ ARQUIVOS
 - package.json: dependências e comando npm start.
 - render.yaml: configuração de implantação do Render.
 - .env.example: exemplo local; NÃO publique um .env real.
+
+PUBLICAR NO NETLIFY
+- O Netlify Server usa o Netlify Database; não usa a variável DATABASE_URL do Render.
+- Configure JWT_SECRET com pelo menos 32 caracteres no ambiente do servidor.
+- O Netlify aplica as migrações de netlify/database/migrations/ durante o deploy.
+- A rota /health retorna o estado do servidor sem consultar o banco.
 
 PUBLICAR NO GITHUB PELO CELULAR
 1. Crie um repositório novo chamado PlayerCraft-API-Node.
@@ -36,5 +42,5 @@ GET /health
 
 SEGURANÇA
 - Use HTTPS.
-- Configure DATABASE_URL e JWT_SECRET somente nas variáveis de ambiente do Render.
+- Configure os segredos somente nas variáveis de ambiente do serviço de hospedagem.
 - Nunca envie senhas, tokens ou URL completa do banco no chat.

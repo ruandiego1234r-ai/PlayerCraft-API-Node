@@ -1,6 +1,12 @@
 import { createServer } from "node:http";
-import { app, init } from "../../server.js";
+import { getDatabase } from "@netlify/database";
+import { drizzle } from "drizzle-orm/netlify-db";
+import { createApp } from "../../server.js";
 
-await init();
+let db;
+const app = createApp(statement => {
+  db ??= drizzle({ client: getDatabase() });
+  return db.execute(statement);
+});
 
 export default createServer(app);
